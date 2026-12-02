@@ -684,7 +684,7 @@ function setBusy(on){busyN=Math.max(0,busyN+(on?1:-1));document.getElementById('
 function track(p){setBusy(true);return p.finally(()=>setBusy(false))}
 function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),4500)}
 /* data.json: se pide una sola vez, en segundo plano o cuando algo lo necesita (revalida, pero no se vuelve a bajar si no cambió) */
-function ensureData(){if(!dataP){dataP=track(fetch('/data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(j=>{sourceRows=Array.isArray(j)?j:(j.registros||j.data||[]);rows=sourceRows.filter(x=>{x.lat=+x.lat;x.lng=+x.lng;return Number.isFinite(x.lat)&&Number.isFinite(x.lng)});dataReady=true;try{onDataReady()}catch(e){console.error(e)}return rows}).catch(e=>{dataP=null;throw e})}return dataP}
+function ensureData(){if(!dataP){dataP=track(fetch('./data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()})).then(j=>{sourceRows=Array.isArray(j)?j:(j.registros||j.data||[]);rows=sourceRows.filter(x=>{x.lat=+x.lat;x.lng=+x.lng;return Number.isFinite(x.lat)&&Number.isFinite(x.lng)});dataReady=true;try{onDataReady()}catch(e){console.error(e)}return rows}).catch(e=>{dataP=null;throw e})}return dataP}
 /* Distritos (el GeoJSON más pesado): solo cuando eliges un departamento o abres "Elección específica > Distritos" */
 function ensureDist(){if(!distP){distP=track(cachedJson(DIST_URL)).then(g=>{distGeo=g;return g}).catch(e=>{distP=null;throw e})}return distP}
 const distByDep=new Map();function districtsOf(depName){const k=String(depName).toUpperCase();if(!distByDep.has(k))distByDep.set(k,distGeo.features.filter(x=>(x.properties?.NOMBDEP||'').toUpperCase()===k));return distByDep.get(k)}
@@ -1030,7 +1030,7 @@ function svMonthOf(v){
 }
 /* carga un JSON de la carpeta del HTML (tolera NaN de Python y filas dentro de una llave, p. ej. {"npnf":[...]}) */
 async function svLoadBase(names){
- const urls=[];['/','/data/'].forEach(d=>names.forEach(n=>urls.push(d+n)));
+ const urls=[];['./','./data/'].forEach(d=>names.forEach(n=>urls.push(d+n)));
  let last='';
  for(const u of urls){
   try{
@@ -1252,7 +1252,7 @@ function svVendorRows(x){
 async function svEnsureVendorBase(){
  if(SV_VENDOR_BASE_MAP)return SV_VENDOR_BASE_MAP;
  if(!SV_VENDOR_BASE_P)SV_VENDOR_BASE_P=(async()=>{
-  const names=['base_vendedor_1','BASE_VENDEDOR_1','Base_Vendedor_1','base_vendedor','BASE_VENDEDOR'],dirs=['/','/data/','/Data/'],urls=[];
+  const names=['base_vendedor_1','BASE_VENDEDOR_1','Base_Vendedor_1','base_vendedor','BASE_VENDEDOR'],dirs=['./','./data/','./Data/'],urls=[];
   dirs.forEach(d=>names.forEach(n=>urls.push(d+n+'.json')));
   let arr=null,used='',last='';
   for(const url of urls){
@@ -1766,12 +1766,12 @@ function loadRows(){
  const modo=ACTIVE_KPI_MODE;
  if(KPI_SOURCE_CACHE[modo])return Promise.resolve(KPI_SOURCE_CACHE[modo]);
  if(modo==='pedidosAlarmas')return Promise.all([
-  fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()}).then(j=>{const rows=Array.isArray(j)?j:(j.registros||j.data||[]);if(!usableAlarmas(rows))throw new Error('data.json requiere MES_REGISTRO_COMPLETO, WORK_ORDER_APPOINTMENT_ID y TIPO_ALARMA_COMPLETO');return rows}),
-  fetch('/base_registros.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('base_registros.json '+r.status);return r.json()}).then(j=>Array.isArray(j)?j:(j.registros||j.data||[]))
+  fetch('./data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()}).then(j=>{const rows=Array.isArray(j)?j:(j.registros||j.data||[]);if(!usableAlarmas(rows))throw new Error('data.json requiere MES_REGISTRO_COMPLETO, WORK_ORDER_APPOINTMENT_ID y TIPO_ALARMA_COMPLETO');return rows}),
+  fetch('./base_registros.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('base_registros.json '+r.status);return r.json()}).then(j=>Array.isArray(j)?j:(j.registros||j.data||[]))
  ]).then(([rows,denRows])=>KPI_SOURCE_CACHE[modo]={rows,denRows,src:'data.json + base_registros.json'});
  return Promise.all([
-  fetch('/data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()}).then(j=>{const rows=Array.isArray(j)?j:(j.registros||j.data||[]);if(!usableCancelaciones(rows))throw new Error('data.json no contiene MES_REGISTRO_COMPLETO y FLAG_CANCELADO_FINAL');return rows}),
-  fetch('/base_registros.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('base_registros.json '+r.status);return r.json()}).then(j=>Array.isArray(j)?j:(j.registros||j.data||[]))
+  fetch('./data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('data.json '+r.status);return r.json()}).then(j=>{const rows=Array.isArray(j)?j:(j.registros||j.data||[]);if(!usableCancelaciones(rows))throw new Error('data.json no contiene MES_REGISTRO_COMPLETO y FLAG_CANCELADO_FINAL');return rows}),
+  fetch('./base_registros.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('base_registros.json '+r.status);return r.json()}).then(j=>Array.isArray(j)?j:(j.registros||j.data||[]))
  ]).then(([rows,denRows])=>KPI_SOURCE_CACHE[modo]={rows,denRows,src:'data.json + base_registros.json'})
 }
 
@@ -2419,7 +2419,7 @@ document.getElementById('pkDetailX').onclick=closeDetail;
  document.querySelectorAll('.nav-item:not([data-section="summary"])').forEach(b=>b.addEventListener('click',close,true));
  document.querySelectorAll('.rs-window').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.rs-window').forEach(x=>x.classList.toggle('active',x===b));const isMain=b.dataset.panel==='cancel';$('rsCancelPanel').hidden=!isMain;$('rsPlaceholder').hidden=isMain;if(!isMain)$('rsPlaceholderTitle').textContent=b.querySelector('b').textContent;else setTimeout(draw,40)}));
  async function load(){
-  try{const r=await fetch('/BASE_PPT_1.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();rows=(Array.isArray(j)?j:(j.registros||j.data||[])).map(x=>({...x,MES:clean(x.MES),CANAL:clean(x.CANAL),DEPARTAMENTO:clean(x.DEPARTAMENTO),ENTIDAD:clean(x.ENTIDAD)}));ready=true;fillAll();$('rsState').textContent=fmt(rows.length)+' combinaciones cargadas';$('rsState').className='rs-data-state ok';update()}
+  try{const r=await fetch('./BASE_PPT_1.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();rows=(Array.isArray(j)?j:(j.registros||j.data||[])).map(x=>({...x,MES:clean(x.MES),CANAL:clean(x.CANAL),DEPARTAMENTO:clean(x.DEPARTAMENTO),ENTIDAD:clean(x.ENTIDAD)}));ready=true;fillAll();$('rsState').textContent=fmt(rows.length)+' combinaciones cargadas';$('rsState').className='rs-data-state ok';update()}
   catch(e){$('rsState').textContent='No se pudo cargar BASE_PPT_1.json';$('rsState').className='rs-data-state err';console.error(e)}
  }
  function options(sel,field,data,value){const vals=[...new Set(data.map(r=>r[field]))].sort((a,b)=>a.localeCompare(b,'es'));sel.innerHTML='<option value="ALL">'+(field==='ENTIDAD'?'Todas':'Todos')+'</option>'+vals.map(v=>'<option value="'+v.replace(/"/g,'&quot;')+'">'+v+'</option>').join('');sel.value=vals.includes(value)?value:'ALL'}
@@ -2482,7 +2482,7 @@ document.getElementById('pkDetailX').onclick=closeDetail;
  function openPerformance(){cancel.hidden=true;placeholder.hidden=true;section.hidden=false;if(!ready&&!loading)load();else setTimeout(draw,50)}
  document.querySelectorAll('.rs-window[data-panel="trend"]').forEach(b=>b.addEventListener('click',openPerformance));
  document.querySelectorAll('.rs-window:not([data-panel="trend"])').forEach(b=>b.addEventListener('click',()=>section.hidden=true));
- async function load(){loading=true;try{const r=await fetch('/BASE_PPT_2.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();rows=(Array.isArray(j)?j:(j.registros||j.data||[])).map(x=>({...x,MES:clean(x.MES),CANAL:clean(x.CANAL),DEPARTAMENTO:clean(x.DEPARTAMENTO),ENTIDAD:clean(x.ENTIDAD)}));ready=true;fillAll();$('rpState').textContent=fmt(rows.length)+' combinaciones cargadas';$('rpState').className='rp-state ok';update()}catch(e){$('rpState').textContent='No se pudo cargar BASE_PPT_2.json';$('rpState').className='rp-state err';console.error(e)}finally{loading=false}}
+ async function load(){loading=true;try{const r=await fetch('./BASE_PPT_2.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();rows=(Array.isArray(j)?j:(j.registros||j.data||[])).map(x=>({...x,MES:clean(x.MES),CANAL:clean(x.CANAL),DEPARTAMENTO:clean(x.DEPARTAMENTO),ENTIDAD:clean(x.ENTIDAD)}));ready=true;fillAll();$('rpState').textContent=fmt(rows.length)+' combinaciones cargadas';$('rpState').className='rp-state ok';update()}catch(e){$('rpState').textContent='No se pudo cargar BASE_PPT_2.json';$('rpState').className='rp-state err';console.error(e)}finally{loading=false}}
  function opts(sel,field,data,val){const vs=[...new Set(data.map(r=>r[field]))].sort((a,b)=>a.localeCompare(b,'es'));sel.innerHTML='<option value="ALL">'+(field==='ENTIDAD'?'Todas':'Todos')+'</option>'+vs.map(v=>'<option value="'+v.replace(/"/g,'&quot;')+'">'+v+'</option>').join('');sel.value=vs.includes(val)?val:'ALL'}
  function fillAll(){opts(sels.department,'DEPARTAMENTO',rows,'ALL');opts(sels.channel,'CANAL',rows,'ALL');opts(sels.entity,'ENTIDAD',rows,'ALL')}
  function cascade(k){let d=rows;if(k!=='department'&&sels.department.value!=='ALL')d=d.filter(r=>r.DEPARTAMENTO===sels.department.value);if(k!=='department')opts(sels.department,'DEPARTAMENTO',d,sels.department.value);d=rows.filter(r=>sels.department.value==='ALL'||r.DEPARTAMENTO===sels.department.value);if(k!=='channel')opts(sels.channel,'CANAL',d,sels.channel.value);d=d.filter(r=>sels.channel.value==='ALL'||r.CANAL===sels.channel.value);if(k!=='entity')opts(sels.entity,'ENTIDAD',d,sels.entity.value);update()}
@@ -2874,21 +2874,23 @@ function parseText(t){
  return pickRows(j);
 }
 async function fetchBase(){
- const names=['base_npnf.json','BASE_NPNF.json','Base_NPNF.json','npnf.json'],urls=[];
- ['/','/data/'].forEach(d=>names.forEach(n=>urls.push(d+n)));
- let last='';
- for(const u of urls){
-  try{
-   const r=await fetch(u,{cache:'no-cache'});
-   if(!r.ok){last=u+' → HTTP '+r.status;continue}
-   setLoad('Procesando '+u.replace('./','')+'…');
-   await new Promise(r=>setTimeout(r,30));
-   const rows=parseText(await r.text());
-   if(rows.length)return rows;
-   last=u+' → sin filas'
-  }catch(e){last=u+' → '+e.message}
+ const u='/base_npnf.json';
+ try{
+  const r=await fetch(u,{cache:'no-store'});
+  if(!r.ok)throw new Error('HTTP '+r.status+' al solicitar '+u);
+  const contentType=(r.headers.get('content-type')||'').toLowerCase();
+  const text=await r.text();
+  if(contentType.includes('text/html')||/^\s*<!doctype html/i.test(text)||/^\s*<html/i.test(text)){
+   throw new Error('Azure devolvió HTML en '+u+'. El backend debe publicar el blob base_npnf.json en esa ruta.');
+  }
+  setLoad('Procesando base_npnf.json…');
+  await new Promise(resolve=>setTimeout(resolve,30));
+  const rows=parseText(text);
+  if(!rows.length)throw new Error('base_npnf.json no contiene filas utilizables');
+  return rows;
+ }catch(e){
+  throw new Error('No se pudo cargar base_npnf.json: '+e.message);
  }
- throw new Error('No se pudo cargar base_npnf.json ('+last+')');
 }
 function compile(rows){
  const seen=new Map();
