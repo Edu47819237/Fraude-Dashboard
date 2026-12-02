@@ -13,6 +13,7 @@
   "dependencies": {
     "@azure/identity": "^4.6.0",
     "@azure/storage-blob": "^12.27.0",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "@azure/ai-projects": "^2.6.0"
   }
 }

@@ -4,6 +4,7 @@ const { DefaultAzureCredential } = require('@azure/identity');
 const { BlobServiceClient } = require('@azure/storage-blob');
 
 const app = express();
+app.use(express.json({ limit: '100kb' }));
 const port = process.env.PORT || 8080;
 const accountName = process.env.AZURE_STORAGE_ACCOUNT || 'storiskcontrolcenter';
 const containerName = process.env.AZURE_STORAGE_CONTAINER || 'dashboard-data';
@@ -68,6 +69,55 @@ app.get('/api/health', (req, res) => res.json({
   storageAccount: accountName,
   container: containerName
 }));
+
+const foundryEndpoint = process.env.AZURE_AI_PROJECT_ENDPOINT ||
+  'https://eduardopinco-5507-resource.services.ai.azure.com/api/projects/eduardopinco-5507';
+const foundryAgentName = process.env.AZURE_AI_AGENT_NAME || 'orcc-axb-agent';
+let aiProjectClientPromise;
+
+async function getAIProjectClient() {
+  if (!aiProjectClientPromise) {
+    aiProjectClientPromise = import('@azure/ai-projects').then(({ AIProjectClient }) =>
+      new AIProjectClient(foundryEndpoint, credential)
+    );
+  }
+  return aiProjectClientPromise;
+}
+
+app.post('/api/analizar-axb', async (req, res) => {
+  try {
+    const mensaje = String(req.body?.mensaje || '').trim();
+    if (!mensaje) {
+      return res.status(400).json({ error: 'Escribe un mensaje para el agente.' });
+    }
+    if (mensaje.length > 8000) {
+      return res.status(400).json({ error: 'El mensaje no puede superar 8,000 caracteres.' });
+    }
+
+    const projectClient = await getAIProjectClient();
+    const openAIClient = projectClient.getOpenAIClient({
+      azureConfig: { allowPreview: true, agentName: foundryAgentName }
+    });
+    const conversation = await openAIClient.conversations.create({
+      items: [{ type: 'message', role: 'user', content: mensaje }]
+    });
+    const response = await openAIClient.responses.create({
+      conversation: conversation.id
+    });
+
+    res.json({
+      ok: true,
+      respuesta: response.output_text || 'El agente no devolvió texto.',
+      conversationId: conversation.id
+    });
+  } catch (err) {
+    console.error('Foundry agent error:', err);
+    res.status(err.statusCode || 500).json({
+      error: 'No se pudo consultar el agente ORCC.',
+      detalle: process.env.NODE_ENV === 'production' ? undefined : err.message
+    });
+  }
+});
 
 // Los archivos estáticos y la portada deben ir después de las rutas JSON.
 app.use(express.static(__dirname, { index: 'index.html' }));

@@ -3341,4 +3341,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&view.classList.cont
 window.xyAnalysis={open,close,state:S};
 })();
 </script>
+
+<style id="orcc-ai-test-style">
+#orccAiBtn{position:fixed;right:24px;bottom:24px;z-index:99990;border:1px solid #21d4fd;background:#09283a;color:#eafaff;border-radius:999px;padding:12px 18px;font:700 12px Arial;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 22px #00cfff55}
+#orccAiPanel{position:fixed;right:24px;bottom:82px;z-index:99991;width:min(420px,calc(100vw - 32px));background:#071b29f5;border:1px solid #1bbfe8;border-radius:16px;padding:16px;color:#eafaff;box-shadow:0 20px 60px #000b;display:none;font-family:Arial,sans-serif}
+#orccAiPanel.open{display:block}#orccAiPanel h3{margin:0 0 10px;color:#38dbff;font-size:15px}#orccAiPanel textarea{box-sizing:border-box;width:100%;min-height:110px;resize:vertical;border:1px solid #286579;border-radius:10px;background:#04131e;color:#eefaff;padding:10px;line-height:1.4}#orccAiActions{display:flex;gap:8px;margin-top:10px}#orccAiActions button{border:1px solid #20c9f3;border-radius:9px;padding:9px 12px;background:#0b3145;color:white;cursor:pointer;font-weight:700}#orccAiActions button:disabled{opacity:.55;cursor:wait}#orccAiResult{margin-top:12px;max-height:270px;overflow:auto;white-space:pre-wrap;line-height:1.45;font-size:13px;border-top:1px solid #16485b;padding-top:12px}#orccAiClose{float:right;border:0;background:transparent;color:#9bdff0;cursor:pointer;font-size:18px}
+</style>
+<button id="orccAiBtn" type="button">✦ PROBAR IA</button>
+<section id="orccAiPanel" aria-label="Prueba del agente ORCC">
+<button id="orccAiClose" type="button" aria-label="Cerrar">×</button>
+<h3>Prueba de orcc-axb-agent</h3>
+<textarea id="orccAiMessage">Analiza estos indicadores AXB de prueba: mes actual 850 alertas, 125 detecciones, 72 cancelaciones y 68% de contactabilidad; mes anterior 1,020 alertas, 148 detecciones, 55 cancelaciones y 61% de contactabilidad. Identifica variaciones, riesgos y recomendaciones.</textarea>
+<div id="orccAiActions"><button id="orccAiSend" type="button">Analizar con IA</button></div>
+<div id="orccAiResult" aria-live="polite">La prueba todavía no se ha ejecutado.</div>
+</section>
+<script id="orcc-ai-test-script">
+(()=>{const btn=document.getElementById('orccAiBtn'),panel=document.getElementById('orccAiPanel'),close=document.getElementById('orccAiClose'),send=document.getElementById('orccAiSend'),msg=document.getElementById('orccAiMessage'),out=document.getElementById('orccAiResult');btn.addEventListener('click',()=>panel.classList.toggle('open'));close.addEventListener('click',()=>panel.classList.remove('open'));send.addEventListener('click',async()=>{const mensaje=msg.value.trim();if(!mensaje){out.textContent='Escribe un mensaje.';return}send.disabled=true;send.textContent='Analizando…';out.textContent='Consultando el agente publicado en Microsoft Foundry…';try{const r=await fetch('/api/analizar-axb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensaje})});const j=await r.json();if(!r.ok)throw new Error(j.detalle||j.error||('HTTP '+r.status));out.textContent=j.respuesta||'El agente no devolvió texto.'}catch(e){out.textContent='Error: '+e.message}finally{send.disabled=false;send.textContent='Analizar con IA'}})})();
+</script>
+
 </body></html>
